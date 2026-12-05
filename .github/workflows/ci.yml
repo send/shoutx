@@ -9,6 +9,11 @@ on:
     - cron: '37 3 * * 3' # Wednesday 03:37 UTC / 12:37 JST
   workflow_dispatch:
 
+# Supersede stale PR runs while preserving every main, scheduled and manual run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -16,6 +21,15 @@ env:
   SHOUTX_SOURCE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
+  lint-workflows:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/lint-workflows.sh
+
   stable-docs:
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -160,7 +174,8 @@ jobs:
         if: runner.os != 'Windows'
         shell: sh
         run: |
-          mask_marker="shoutx-mask-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+          mask_bytes=$(od -An -N16 -tx1 /dev/urandom)
+          mask_marker="shoutx-mask-$(printf %s "$mask_bytes" | tr -d ' \n')"
           printf %s "$mask_marker" | "$STABLE_BINARY" github-actions:mask
           printf 'SHOUTX_MASK_SH_%s_BEGIN%s_END\n' "$RUNNER_OS" "$mask_marker"
       - name: Dogfood GitHub environment files on Windows
@@ -689,7 +704,7 @@ jobs:
   ci-result:
     name: CI result
     if: ${{ always() }}
-    needs: [stable-docs, changes, dependencies, test, msrv, runner-differential, unicode-policy, hosted-annotations]
+    needs: [lint-workflows, stable-docs, changes, dependencies, test, msrv, runner-differential, unicode-policy, hosted-annotations]
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
@@ -697,6 +712,7 @@ jobs:
         shell: bash
         env:
           RUN_CI: ${{ needs.changes.outputs.run_ci }}
+          LINT_WORKFLOWS_RESULT: ${{ needs.lint-workflows.result }}
           STABLE_DOCS_RESULT: ${{ needs.stable-docs.result }}
           CHANGES_RESULT: ${{ needs.changes.result }}
           DEPENDENCIES_RESULT: ${{ needs.dependencies.result }}
@@ -706,6 +722,10 @@ jobs:
           UNICODE_POLICY_RESULT: ${{ needs.unicode-policy.result }}
           HOSTED_ANNOTATIONS_RESULT: ${{ needs.hosted-annotations.result }}
         run: |
+          if [[ "$LINT_WORKFLOWS_RESULT" != "success" ]]; then
+            echo "Workflow lint did not succeed"
+            exit 1
+          fi
           if [[ "$STABLE_DOCS_RESULT" != "success" ]]; then
             echo "Stable documentation verification did not succeed"
             exit 1

@@ -65,6 +65,8 @@ suite.
 
 ## Verification
 
+Run `scripts/lint-workflows.sh` when changing GitHub Actions workflows or Dependabot configuration.
+
 Run checks proportional to the change. For Rust changes, the normal local
 baseline is:
 

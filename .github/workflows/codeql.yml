@@ -8,6 +8,11 @@ on:
     - cron: '23 4 * * 2'
   workflow_dispatch:
 
+# Supersede stale PR runs while preserving every main, scheduled and manual run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

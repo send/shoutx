@@ -8,6 +8,11 @@ on:
     paths: ['src/**', 'tests/**', 'scripts/verify-stdout-run.py', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.github/workflows/matchers.yml']
   workflow_dispatch:
 
+# Supersede stale PR runs while preserving every main, scheduled and manual run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

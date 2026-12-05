@@ -1,5 +1,7 @@
 name: Verify hosted mask logs
 
+# Each completed source run needs its own verification result, including reruns.
+# jactionlint ignore=concurrency-limits
 on:
   workflow_run:
     workflows: [CI]

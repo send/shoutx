@@ -69,7 +69,7 @@ class AggregateTests(unittest.TestCase):
         self.workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         aggregate = self.workflow.split("  ci-result:\n", 1)[1]
         self.script = textwrap.dedent(aggregate.split("        run: |\n", 1)[1])
-        self.always = ("STABLE_DOCS_RESULT", "CHANGES_RESULT", "HOSTED_ANNOTATIONS_RESULT")
+        self.always = ("LINT_WORKFLOWS_RESULT", "STABLE_DOCS_RESULT", "CHANGES_RESULT", "HOSTED_ANNOTATIONS_RESULT")
         self.full = ("DEPENDENCIES_RESULT", "TEST_RESULT", "MSRV_RESULT",
                      "RUNNER_DIFFERENTIAL_RESULT", "UNICODE_POLICY_RESULT")
 
